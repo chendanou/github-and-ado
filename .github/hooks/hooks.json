@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    // "userPromptSubmitted": [
+    //   {
+    //     "type": "command",
+    //     "bash": ".github/hooks/session-logger/log-prompt.sh",
+    //     "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/session-logger/log-prompt.ps1",
+    //     "cwd": ".",
+    //     "timeoutSec": 5
+    //   }
+    // ]
+  }
+}

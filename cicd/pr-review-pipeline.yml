@@ -1,0 +1,82 @@
+trigger: none # Prevents running on standard branch pushes
+
+pr:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+- group: Copilot-Review-Secrets # Links your hidden tokens
+
+jobs:
+- job: CopilotPRReview
+  displayName: 'Fetch Diff and Run Copilot Review'
+  pool:
+    vmImage: 'ubuntu-latest' # PowerShell Core runs perfectly on Linux agents
+
+  steps:
+  # 1. Force the pipeline to save its Git login details for the whole run
+  - checkout: self
+    persistCredentials: true # to retain the authentication credentials for subsequent script steps
+    fetchDepth: 0 # to download the full repository history
+
+  # Fetch target branch information using the System AccessToken for authentication
+  - script: |      
+      # Strip out "refs/heads/" if Azure DevOps includes it in the variable
+      TARGET_BRANCH=$(System.PullRequest.TargetBranch)
+      TARGET_BRANCH=${TARGET_BRANCH#refs/heads/}
+
+      echo "Target branch is: $TARGET_BRANCH"
+      
+      # Fetch just that specific target branch to be absolutely sure we have it
+      git fetch origin $TARGET_BRANCH
+      
+      # Compare your current HEAD to the target branch
+      git diff origin/$TARGET_BRANCH...HEAD > pr_diff.txt
+    displayName: 'Extract PR Git Diff File'
+  
+  # Handle Conditional Extension Installation / Upgrades
+  # - script: |
+      
+  #     echo "Checking current extension lifecycle status..."
+  #     if gh extension list | grep -q "copilot-extension"; then
+  #         echo "=> Scenario 2: Extension found! Upgrading..."
+  #         if ! gh extension upgrade github/gh-copilot-extension 2>&1; then
+  #             echo "##[error]Failed to upgrade the Copilot extension."
+  #             exit 1
+  #         fi
+  #     else
+  #         echo "=> Scenario 1: Extension not found! Installing..."
+  #         if ! gh extension install github/gh-copilot-extension 2>&1; then
+  #             echo "##[error]Failed to install the Copilot extension. See output above for details."
+  #             exit 1
+  #         fi
+  #     fi
+  #   displayName: 'Install or Update Copilot Extension'
+  #   env:
+  #     GH_TOKEN: $(GITHUB_COPILOT_TOKEN)
+
+  # # 1. Ensure a modern version of Node.js is installed
+  # - task: NodeTool@0
+  #   inputs:
+  #     versionSpec: '>=22.x'
+  #   displayName: 'Install Node.js'
+
+  # # 2. Globally install the Copilot CLI and verify it works
+  # - script: |
+  #     # Install the CLI tool globally
+  #     npm install -g @github/copilot
+      
+  #     # Check that it is working
+  #     copilot --version
+  #   displayName: 'Install GitHub Copilot CLI via npm'
+
+  # Execute the custom PowerShell script to query Copilot and post comments
+  - task: PowerShell@2
+    displayName: 'Execute Copilot Review Script'
+    inputs:
+      filePath: '$(Build.SourcesDirectory)/cicd/copilot-review.ps1'
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken) # Uses built-in permission token
+      GITHUB_COPILOT_TOKEN: $(GITHUB_COPILOT_TOKEN)

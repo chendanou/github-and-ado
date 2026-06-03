@@ -1,0 +1,8 @@
+{
+  "version": "1",
+  "event": "sessionEnd",
+  "timestamp": 1717166700000,
+  "cwd": ".",
+  "reason": "complete",
+  "session_id": "copilot-sess_8f3a9b1c2d4e"
+}

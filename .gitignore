@@ -1,0 +1,5 @@
+*.dll
+ProductApp/node_modules/
+ProductApp/bin/
+ProductApi/bin/
+ProductApi/obj/
